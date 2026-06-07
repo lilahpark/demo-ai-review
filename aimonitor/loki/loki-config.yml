@@ -1,0 +1,28 @@
+auth_enabled: false                     # 인증 비활성화(학습 환경용)
+
+server:
+  http_listen_port: 3100                # Loki API 포트
+
+common:
+  path_prefix: /loki
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks    # 로그 청크 저장 위치 (컨테이너 내부)
+      rules_directory: /loki/rules
+  replication_factor: 1                 # 단일 노드
+  ring:
+    kvstore:
+      store: inmemory                   # 단일 노드용 메모리 ring
+
+schema_config:
+  configs:
+    - from: 2020-10-24
+      store: tsdb                       # 인덱스 스토어 (TSDB 권장)
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h                     # 인덱스 파일 일 단위 분할
+
+limits_config:
+  allow_structured_metadata: false      # logback appender 호환성을 위해 비활성화

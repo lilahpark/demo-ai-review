@@ -1,0 +1,68 @@
+HELP.md
+.gradle
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+# ==========================================
+# macOS System Files
+# ==========================================
+# 맥북의 파인더가 자동으로 생성하는 디렉토리 설정 파일 차단
+.DS_Store
+
+# ==========================================
+# Docker & Monitoring Data (방어적 설정)
+# ==========================================
+# 향후 도커 볼륨을 로컬 디렉토리로 변경할 경우를 대비하여
+# 각 컨테이너의 데이터 적재 폴더가 깃허브에 올라가는 것을 차단
+prometheus/data/
+loki/chunks/
+loki/rules/
+grafana/data/
+n8n/data/
+
+# ==========================================
+# Secrets & Environments
+# ==========================================
+# 환경 변수 파일 차단
+.env
+.env.*
+*.local
+
+# Spring Boot 시크릿 설정 파일 차단
+src/main/resources/application-secret.yml
+src/main/resources/application-secret.properties
+src/main/resources/application-prod.yml
+src/main/resources/application-prod.properties
