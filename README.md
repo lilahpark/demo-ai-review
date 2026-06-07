@@ -16,3 +16,5 @@ graph TD
     B -->|Trigger| C[AI Agent]
     D[Spring Boot App] -->|Logs| E[Loki]
     E -->|Grafana| F[Dashboard]
+
+test
