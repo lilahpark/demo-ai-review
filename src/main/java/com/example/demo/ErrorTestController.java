@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Slf4j
 public class ErrorTestController {
-    @GetMapping("/ ")
+    @GetMapping("/burst")
     public void burst(
             @RequestParam(defaultValue = "15") int count
     ) {

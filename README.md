@@ -16,5 +16,16 @@ graph TD
     B -->|Trigger| C[AI Agent]
     D[Spring Boot App] -->|Logs| E[Loki]
     E -->|Grafana| F[Dashboard]
+    E -->|Error 패턴 감지| G[Grafana Alert]
+    G -->|Webhook| B
+    B -->|에러 로그 전달| H[Claude 분석]
+    H -->|원인/조치 요약| I[Slack]
+```
+
+### 장애 분석 자동화 흐름
+1. Spring Boot 앱에서 발생한 에러 로그가 Loki에 수집됩니다.
+2. Grafana Alert 규칙이 에러 급증을 감지하면 n8n Webhook을 호출합니다.
+3. n8n이 관련 로그를 Claude에 전달해 원인을 분석합니다.
+4. 분석 결과를 Slack으로 전송합니다.
 
 test 테스트 코드

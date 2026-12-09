@@ -1,0 +1,62 @@
+# Grafana UI 에서 만든 설정을 export 한 참고용 파일입니다 (컨테이너에 마운트하지 않음).
+# 새 환경에서는 UI 의 Alerting > Import 또는 provisioning 디렉터리에 넣어 복원하세요.
+apiVersion: 1
+groups:
+    - orgId: 1
+      name: 1m-eval
+      folder: error-analysis
+      interval: 1m
+      rules:
+        - uid: efn4o5d45owlce
+          title: AI Error Analysis
+          condition: C
+          data:
+            - refId: A
+              queryType: instant
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: cfn4lfwq9afwgf
+              model:
+                datasource:
+                    type: loki
+                    uid: cfn4lfwq9afwgf
+                editorMode: code
+                expr: sum(count_over_time({app="springboot-lecture", level="ERROR"}[5m]))
+                hide: false
+                instant: true
+                intervalMs: 1000
+                maxDataPoints: 43200
+                queryType: instant
+                refId: A
+            - refId: C
+              queryType: expression
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 5
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: NoData
+          execErrState: Error
+          isPaused: false
+          notification_settings:
+            receiver: n8n-webhook
