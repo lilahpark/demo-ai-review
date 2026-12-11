@@ -1,5 +1,8 @@
 # 부하 테스트 (방식 A/B 동시성 비교, 원인 누락 비교)
 
+> 방식 A 코드는 측정 후 삭제했다. 2026-12-11 측정은 커밋 `b1cbb1a` 에서 실행했고, 방식 A 를 다시 측정하려면 그 커밋을 체크아웃한다.
+> 현재 `run.sh` 의 기본값은 방식 B 만 측정한다.
+
 > 이 폴더의 도구로 측정한 결과는 프로젝트 루트 `README.md`의 측정 결과 절에만 기록한다.
 > 도구 동작 확인용 스모크 실행(`DURATION_S=10` 등)의 숫자는 어디에도 기록하지 않는다.
 
@@ -7,13 +10,13 @@
 
 ```bash
 cd aimonitor && docker compose up -d mysql && cd ..   # MySQL 기동 (healthy 여야 함)
-loadtest/run.sh                                        # b, a 를 번갈아 3회씩 (총 6회, 각 60초)
+loadtest/run.sh                                        # 방식 B 를 3회 (각 60초). b/a 비교는 b1cbb1a 에서 MODES="b a"
 RUNS=1 DURATION_S=10 loadtest/run.sh                   # 스모크
 ```
 
 - 시나리오 (`errors.js`): 동시 사용자 50명, 60초, 대기 없이 `POST /api/errors`. 기존 원인 5종 + 3초마다 새 원인 1개
   (그 3초 동안 모든 VU 가 같은 새 원인을 보내 "새 원인 판정" 경쟁을 만든다). 새 원인 30% / 기존 70%.
-- 원인 수는 `5 + ceil(DURATION_S / WAVE_SECONDS)` (기본 25). 분석 큐(100)보다 충분히 적게 유지하도록
+- 원인 수는 최대 `5 + floor(DURATION_S / WAVE_SECONDS) + 1` (기본 26). 경과 시간이 DURATION_S 를 조금 넘을 수 있어 마지막 웨이브가 하나 더 생길 수 있다. 분석 큐(100)보다 충분히 적게 유지하도록
   `run.sh` 가 50 을 넘으면 시작하지 않는다.
 - 실행마다 앱을 새로 띄우고(`COLLECT_MODE=a|b`, 분석기는 항상 fake) 테이블을 비운다. 실제 Claude 는 호출하지 않는다.
 - 로깅은 콘솔 전용(`logback-loadtest.xml`)이라 개발 Loki 로 가지 않고 알림도 발동하지 않는다.

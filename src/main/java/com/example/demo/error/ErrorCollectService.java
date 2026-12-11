@@ -16,7 +16,6 @@ public class ErrorCollectService {
     private static final int MAX_MESSAGE = 1000;
 
     private final ErrorGroupRepository repository;
-    private final ErrorGroupStore store;
     private final ApplicationEventPublisher events;
 
     /**
@@ -29,7 +28,7 @@ public class ErrorCollectService {
         ErrorFingerprint.Result fp = ErrorFingerprint.of(report.exceptionClass(), report.stackTrace());
         String location = truncate(fp.location(), MAX_LOCATION);
 
-        boolean isNew = store.saveOrIncrement(
+        boolean isNew = repository.insertOrIncrement(
                 fp.hash(),
                 exceptionClass,
                 location,

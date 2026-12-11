@@ -15,10 +15,6 @@ analyzer:
   claude:
     api-key: ${CLAUDE_API_KEY:}
 
-# 새 원인 판정 방식 (동시성 비교 실험): b = UNIQUE INSERT 결과로 판정(기본), a = SELECT 로 판정(임시, 실험 후 삭제)
-collect:
-  mode: ${COLLECT_MODE:b}
-
 management:
   endpoints:
     web:

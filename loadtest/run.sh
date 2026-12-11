@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# 방식 A/B 부하 측정 실행기: 모드마다 앱을 새로 띄우고 → k6 부하 → 지표 수집 → 앱 종료 를 번갈아 반복한다.
+# 부하 측정 실행기: 모드마다 앱을 새로 띄우고 → k6 부하 → 지표 수집 → 앱 종료 를 반복한다.
+# (방식 A 는 측정 후 삭제했다. 2026-12-11 측정은 커밋 b1cbb1a 에서 b,a 를 번갈아 3회씩 실행했다)
 #
 # 사용 예:
-#   loadtest/run.sh                          # b,a 를 번갈아 3회씩 (총 6회, 각 60초)
+#   loadtest/run.sh                          # b 를 3회 (각 60초). a 는 커밋 b1cbb1a 에서만 측정 가능
 #   RUNS=1 DURATION_S=10 loadtest/run.sh     # 스모크 (도구 동작 확인용 — 숫자는 기록하지 않는다)
 #
 # 환경 변수: RUNS(3) MODES("b a") DURATION_S(60) VUS(50) WAVE_SECONDS(3) NEW_RATIO(0.3) SLEEP_MS(0) PORT(8080)
@@ -11,7 +12,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
 RUNS="${RUNS:-3}"
-MODES="${MODES:-b a}"
+MODES="${MODES:-b}"   # 방식 A 코드는 삭제됨 (a 는 커밋 b1cbb1a 에서만 측정 가능)
 DURATION_S="${DURATION_S:-60}"
 VUS="${VUS:-50}"
 WAVE_SECONDS="${WAVE_SECONDS:-3}"
@@ -38,7 +39,9 @@ command -v java >/dev/null   || die "java 가 없습니다"
 [ "$(docker inspect -f '{{.State.Health.Status}}' mysql 2>/dev/null)" = "healthy" ] || die "mysql 컨테이너가 healthy 가 아닙니다 (cd aimonitor && docker compose up -d mysql)"
 if lsof -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then die "포트 $PORT 를 이미 쓰고 있습니다"; fi
 
-EXPECTED_GROUPS=$(( 5 + (DURATION_S + WAVE_SECONDS - 1) / WAVE_SECONDS ))
+# 웨이브 번호 = floor(경과 시간 / WAVE_SECONDS). setup() 이 시나리오 시작보다 먼저 시간을 재므로 경과가 DURATION_S 를 조금 넘을 수 있어
+# 번호는 0 ~ floor(DURATION_S / WAVE_SECONDS) 까지 (= floor(D/W)+1 개) 나올 수 있다. 기존 5 개 + 웨이브 수가 원인 수의 상한이다.
+EXPECTED_GROUPS=$(( 5 + DURATION_S / WAVE_SECONDS + 1 ))
 if [ "$EXPECTED_GROUPS" -gt "$MAX_GROUPS_ALLOWED" ]; then
   die "예상 원인 수 ${EXPECTED_GROUPS} > ${MAX_GROUPS_ALLOWED} (분석 큐 ${QUEUE_SIZE} 대비 여유가 부족합니다). DURATION_S 를 줄이거나 WAVE_SECONDS 를 늘리세요"
 fi
@@ -70,7 +73,7 @@ run_one() {   # $1=mode $2=run번호
 
   mysql_q "TRUNCATE TABLE error_group" >/dev/null
 
-  COLLECT_MODE="$mode" ANALYZER_TYPE=fake ANALYZER_FAKE_DELAY_MS=0 \
+  ANALYZER_TYPE=fake ANALYZER_FAKE_DELAY_MS=0 \
     java -jar "$JAR" --server.port="$PORT" --logging.config="file:$ROOT/loadtest/logback-loadtest.xml" \
     > "$dir/app.log" 2>&1 &
   APP_PID=$!
@@ -150,6 +153,7 @@ PY
 
 for r in $(seq 1 "$RUNS"); do
   for m in $MODES; do
+    if [ "$m" = "a" ] && ! grep -rq "CheckThenActErrorGroupStore" src/main 2>/dev/null; then die "방식 A 코드가 없습니다 (커밋 b1cbb1a 에서만 측정 가능)"; fi
     run_one "$m" "$r"
   done
 done

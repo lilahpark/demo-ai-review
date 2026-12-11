@@ -2,7 +2,7 @@
 //  - 동시 사용자 VUS 명, DURATION 동안 대기 없이 연속 요청 (SLEEP_MS 로 조절 가능, 기본 0)
 //  - 기존 원인 5종 + "처음 보는 원인": WAVE_SECONDS 마다 새 원인 1개를 만들고, 그 구간 동안 모든 VU 가 같은 새 원인을 보낸다
 //    → 새 원인이 처음 나오는 순간에 요청이 몰려 "새 원인 판정" 경쟁이 생긴다.
-//  - 원인 수 = 5 + ceil(DURATION / WAVE_SECONDS). 분석 큐(100)보다 충분히 적게 유지해야 한다 (run.sh 가 검사).
+//  - 원인 수 ≤ 5 + floor(DURATION / WAVE_SECONDS) + 1 (경과가 DURATION 을 조금 넘을 수 있어 마지막 웨이브가 하나 더 생길 수 있다). 분석 큐(100)보다 충분히 적게 유지해야 한다 (run.sh 가 검사).
 import http from 'k6/http';
 import { sleep } from 'k6';
 import { Counter } from 'k6/metrics';
