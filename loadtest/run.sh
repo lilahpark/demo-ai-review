@@ -48,6 +48,7 @@ fi
 
 set -a; . aimonitor/.env; set +a
 unset CLAUDE_API_KEY || true      # 어떤 경우에도 실제 Claude 를 호출하지 않는다 (비용 0원)
+unset SLACK_WEBHOOK_URL || true   # .env 에 있어도 쓰지 않는다. 측정 중에는 Slack 으로 나가지 않는다 (아래에서 SLACK_ENABLED=false 도 강제)
 
 mysql_q() {
   docker exec -e MYSQL_PWD="$DB_PASSWORD" mysql mysql -u "$DB_USERNAME" -D "$DB_NAME" -N -B -e "$1" 2>&1 | grep -v "Using a password" || true
@@ -73,7 +74,7 @@ run_one() {   # $1=mode $2=run번호
 
   mysql_q "TRUNCATE TABLE error_group" >/dev/null
 
-  ANALYZER_TYPE=fake ANALYZER_FAKE_DELAY_MS=0 \
+  ANALYZER_TYPE=fake ANALYZER_FAKE_DELAY_MS=0 SLACK_ENABLED=false \
     java -jar "$JAR" --server.port="$PORT" --logging.config="file:$ROOT/loadtest/logback-loadtest.xml" \
     > "$dir/app.log" 2>&1 &
   APP_PID=$!

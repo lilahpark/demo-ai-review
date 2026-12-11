@@ -84,4 +84,20 @@ public class ErrorGroupRepository {
                 .param("fingerprint", fingerprint)
                 .update() == 1;
     }
+
+    /** Slack 알림용 요약 조회 (분석 결과 포함) */
+    public Optional<AnalysisReport> findAnalysisReport(String fingerprint) {
+        return jdbc.sql("""
+                        SELECT exception_class, location, occurrence_count, first_seen_at, analysis_result
+                        FROM error_group WHERE fingerprint = :fingerprint
+                        """)
+                .param("fingerprint", fingerprint)
+                .query((rs, n) -> new AnalysisReport(
+                        rs.getString("exception_class"),
+                        rs.getString("location"),
+                        rs.getLong("occurrence_count"),
+                        rs.getObject("first_seen_at", java.time.LocalDateTime.class),
+                        rs.getString("analysis_result")))
+                .optional();
+    }
 }

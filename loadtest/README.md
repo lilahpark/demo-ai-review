@@ -19,6 +19,7 @@ RUNS=1 DURATION_S=10 loadtest/run.sh                   # 스모크
 - 원인 수는 최대 `5 + floor(DURATION_S / WAVE_SECONDS) + 1` (기본 26). 경과 시간이 DURATION_S 를 조금 넘을 수 있어 마지막 웨이브가 하나 더 생길 수 있다. 분석 큐(100)보다 충분히 적게 유지하도록
   `run.sh` 가 50 을 넘으면 시작하지 않는다.
 - 실행마다 앱을 새로 띄우고(`COLLECT_MODE=a|b`, 분석기는 항상 fake) 테이블을 비운다. 실제 Claude 는 호출하지 않는다.
+- Slack 알림은 `run.sh`가 항상 끈다(`SLACK_ENABLED=false` 강제, `SLACK_WEBHOOK_URL` 해제). 부하 측정을 `slack.enabled=true`로 직접 돌리지 않는다.
 - 로깅은 콘솔 전용(`logback-loadtest.xml`)이라 개발 Loki 로 가지 않고 알림도 발동하지 않는다.
 - 결과: `loadtest/results/<시각>/<모드>-<회차>/result.json` (git 에는 올라가지 않음)
 

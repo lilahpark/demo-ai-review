@@ -46,6 +46,7 @@ graph TD
 - 새 원인이 저장 트랜잭션에 **커밋된 뒤에만** 비동기 분석이 시작되고(`@TransactionalEventListener(AFTER_COMMIT)`), 롤백되면 분석하지 않습니다. 결과는 `analysis_status`(PENDING/DONE/FAILED)와 `analysis_result`에 남습니다.
 - 분석기 선택: `ANALYZER_TYPE=fake`(기본, 실제 호출 없음) 또는 `claude`(환경 변수 `CLAUDE_API_KEY` 필요). LLM 호출 횟수는 `/actuator/prometheus`의 `llm_analysis_calls_total`로 확인합니다.
 - 새 원인 판정은 UNIQUE INSERT 결과로 한다(방식 B). SELECT로 판정하는 방식 A와의 동시성 비교는 아래 "4. 측정 결과"에 있고, 방식 A 코드는 측정 후 삭제했다.
+- Slack 알림: 분석이 `DONE`이 된 뒤 원인마다 1번, Slack Incoming Webhook으로 보냅니다(`[원인별 분석]`으로 시작). 기본은 꺼짐이며 환경 변수 `SLACK_ENABLED=true`와 `SLACK_WEBHOOK_URL`(웹훅 주소)로 켭니다. 주소는 환경 변수로만 받고 코드·설정 파일·로그에 남기지 않습니다. 전송 실패는 로그와 카운터(`slack_notifications_total{result="success|failure"}`)에만 남고, 분석 결과 저장에는 영향이 없으며 재시도하지 않습니다. 메시지의 건수는 알림을 보내는 시점의 누적 건수입니다.
 - 한계: 스택 위치에 줄 번호가 들어가므로 코드 수정으로 줄이 바뀌면 같은 원인도 새 원인으로 잡힙니다.
 - 테스트는 Testcontainers(MySQL 8.4)를 쓰므로 Docker가 필요하고, 로깅은 콘솔만 사용합니다(테스트가 개발 Loki로 로그를 보내 실제 알림이 발동하는 것을 막기 위함).
 
@@ -119,5 +120,15 @@ graph TD
 - 이 입력에서 기존 방식이 프롬프트에 담은 종류는 최신 로그 1~2건에 해당하는 2종류였다 (한 건이 약 4.9KB라 6,000자 한도에 2건 정도만 들어간다). 새 방식은 종류 수만큼 분석을 요청했다.
 - K=3, 총 15건 행은 `/burst` 기본 호출과 같은 구성이다. 실제 n8n 실행에서도 리포트에 3종 중 2종만 포함된 적이 있었고, 재현 계산 결과도 같은 방향이다.
 - 한계: 실제 n8n·Loki·Claude를 거친 측정이 아니고, 로그 틀은 하나의 앱에서 얻은 3건이다. "포함" 판정은 예외 헤더 기준이라, 잘린 경계에 걸친 이벤트는 헤더가 온전하면 포함으로 센다 (기존 방식에 유리한 쪽으로 센 것).
+
+### 4-3. 실제 Slack 확인
+
+2026-12-11 15:39, 앱을 `SLACK_ENABLED=true`(분석기는 가짜 구현)로 띄우고 기본 로깅(Loki 전송 포함)으로 `/burst?count=15`를 한 번 호출했다. 같은 에러가 기존 경로(Grafana 알림 → n8n)로도 흘러갔다. 1회 관찰이며 통계가 아니다.
+
+- **새 방식:** `#grafana-monitor`에 `[원인별 분석]` 메시지가 3건(원인 3종 각 1건) 왔다. 앱 지표는 호출 약 2분 뒤 기준으로 `llm_analysis_calls_total` 3, `slack_notifications_total{result="success"}` 3, `{result="failure"}` 0이었고 추가 전송은 없었다. 분석 결과 문장은 가짜 분석기라 `[FAKE] ...`다.
+- **기존 방식(n8n):** 같은 에러에 대한 리포트가 1건 왔고, 3종 중 2종(`NullPointerException`, `RuntimeException`)만 분석하고 "그 외 로그가 잘려 있어 나머지 유형은 확인 불가"라고 적었다. 스크린샷에 보이지 않는 한 종은 `IllegalStateException`(재고 부족)이다.
+- **계산 결과와의 일치:** 위 4-2의 재현 계산(K=3, 총 15건: 기존 방식 2/3 포함, 새 방식 3/3 분석 요청)과 같다. 포함된 두 종이 최신 로그 순서(마지막 두 건이 `NullPointerException`, `RuntimeException`)와 맞는 것도 재현 계산의 규칙(최신 로그부터 6,000자까지)과 일치한다.
+
+![n8n 리포트: 3종 중 2종만 분석, "나머지 유형은 확인 불가"](docs/images/slack-n8n-report.png)
 
 test 테스트 코드

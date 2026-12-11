@@ -15,6 +15,12 @@ analyzer:
   claude:
     api-key: ${CLAUDE_API_KEY:}
 
+# Slack 알림: 분석이 DONE 이 된 뒤 원인별 1회. 기본 꺼짐. 켜려면 SLACK_ENABLED=true 와 SLACK_WEBHOOK_URL 이 필요하다.
+# 웹훅 주소는 환경 변수로만 받는다 (이 파일·코드·로그에 쓰지 않는다).
+slack:
+  enabled: ${SLACK_ENABLED:false}
+  webhook-url: ${SLACK_WEBHOOK_URL:}
+
 management:
   endpoints:
     web:
