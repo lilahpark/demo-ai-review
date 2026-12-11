@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  테스트 전용 로깅: 콘솔만 사용한다.
+  logback-spring.xml 의 Loki appender 를 쓰면 테스트의 /burst 에러가 개발 Loki 로 전송돼
+  실제 Grafana 알림 → n8n → Claude 호출(비용) → Slack 발송이 일어날 수 있다.
+-->
+<configuration>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

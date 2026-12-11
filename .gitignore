@@ -58,6 +58,7 @@ n8n/data/
 # 환경 변수 파일 차단
 .env
 .env.*
+!.env.example
 *.local
 
 # Spring Boot 시크릿 설정 파일 차단
@@ -65,3 +66,6 @@ src/main/resources/application-secret.yml
 src/main/resources/application-secret.properties
 src/main/resources/application-prod.yml
 src/main/resources/application-prod.properties
+
+# 부하 테스트 원본 결과 (측정 결과는 README 에 요약해 기록)
+loadtest/results/
