@@ -2,7 +2,9 @@ package com.example.demo.error;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -14,7 +16,13 @@ public class ErrorCollectService {
     private static final int MAX_MESSAGE = 1000;
 
     private final ErrorGroupRepository repository;
+    private final ApplicationEventPublisher events;
 
+    /**
+     * 저장은 하나의 트랜잭션. 새 원인이면 이벤트만 발행하고, 분석은 커밋 이후
+     * (@TransactionalEventListener AFTER_COMMIT) 에 시작된다. 롤백되면 분석은 시작되지 않는다.
+     */
+    @Transactional
     public CollectResult collect(ErrorReport report) {
         String exceptionClass = truncate(report.exceptionClass(), MAX_CLASS);
         ErrorFingerprint.Result fp = ErrorFingerprint.of(report.exceptionClass(), report.stackTrace());
@@ -28,8 +36,8 @@ public class ErrorCollectService {
                 ErrorFingerprint.sampleStack(report.stackTrace()));
 
         if (isNew) {
-            // LLM 분석 요청은 4단계에서 연결한다. 지금은 analysis_status=PENDING 으로만 남는다.
             log.info("새 원인 감지 - fingerprint={}, class={}, location={}", fp.hash(), exceptionClass, location);
+            events.publishEvent(new NewErrorCauseEvent(fp.hash()));
         }
         return new CollectResult(fp.hash(), isNew, repository.findOccurrenceCount(fp.hash()));
     }

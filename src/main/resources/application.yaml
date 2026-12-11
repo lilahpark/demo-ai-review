@@ -7,6 +7,12 @@ spring:
     enabled: true
     locations: classpath:db/migration
 
+# LLM 분석기: fake(기본, 비용 0원) | claude (환경 변수 CLAUDE_API_KEY 필요)
+analyzer:
+  type: ${ANALYZER_TYPE:fake}
+  claude:
+    api-key: ${CLAUDE_API_KEY:}
+
 management:
   endpoints:
     web:

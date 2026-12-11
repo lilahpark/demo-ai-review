@@ -42,7 +42,9 @@ graph TD
 → 응답: `{ "fingerprint": "...", "isNew": true|false, "occurrenceCount": 1 }`
 
 - fingerprint = SHA-256(예외 클래스 + 우리 앱 코드(`com.example`)의 첫 스택 위치). 메시지는 포함하지 않습니다.
-- 같은 원인이면 건수만 올리고, 새 원인(`isNew=true`)일 때만 이후 단계에서 LLM 분석을 요청할 예정입니다.
+- 같은 원인이면 건수만 올리고, 새 원인(`isNew=true`)일 때만 LLM 분석을 요청합니다.
+- 새 원인이 저장 트랜잭션에 **커밋된 뒤에만** 비동기 분석이 시작되고(`@TransactionalEventListener(AFTER_COMMIT)`), 롤백되면 분석하지 않습니다. 결과는 `analysis_status`(PENDING/DONE/FAILED)와 `analysis_result`에 남습니다.
+- 분석기 선택: `ANALYZER_TYPE=fake`(기본, 실제 호출 없음) 또는 `claude`(환경 변수 `CLAUDE_API_KEY` 필요). LLM 호출 횟수는 `/actuator/prometheus`의 `llm_analysis_calls_total`로 확인합니다.
 - 한계: 스택 위치에 줄 번호가 들어가므로 코드 수정으로 줄이 바뀌면 같은 원인도 새 원인으로 잡힙니다.
 - 테스트는 Testcontainers(MySQL 8.4)를 쓰므로 Docker가 필요하고, 로깅은 콘솔만 사용합니다(테스트가 개발 Loki로 로그를 보내 실제 알림이 발동하는 것을 막기 위함).
 

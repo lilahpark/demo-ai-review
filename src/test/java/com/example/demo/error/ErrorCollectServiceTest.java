@@ -4,7 +4,10 @@ import com.example.demo.support.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import com.example.demo.support.AnalysisTestSupport;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,10 +25,13 @@ class ErrorCollectServiceTest {
     ErrorCollectService service;
     @Autowired
     JdbcClient jdbc;
+    @Autowired
+    @Qualifier("analysisExecutor")
+    ThreadPoolTaskExecutor analysisExecutor;
 
     @BeforeEach
     void clean() {
-        jdbc.sql("DELETE FROM error_group").update();
+        AnalysisTestSupport.reset(jdbc, analysisExecutor);
     }
 
     private static ErrorReport report(String exceptionClass, String message, int line) {
@@ -65,14 +71,17 @@ class ErrorCollectServiceTest {
     }
 
     @Test
-    void 신규_원인은_PENDING_대표값은_처음_들어온_것() {
+    void 대표값은_처음_들어온_것이고_분석이_끝나면_DONE() {
         service.collect(report("java.lang.NullPointerException", "첫 메시지", 26));
         service.collect(report("java.lang.NullPointerException", "두번째 메시지", 26));
 
-        var row = jdbc.sql("SELECT sample_message, analysis_status, location, occurrence_count FROM error_group")
+        // 분석은 커밋 뒤 비동기로 진행되어 PENDING → DONE 이 된다
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(10)).until(() ->
+                "DONE".equals(jdbc.sql("SELECT analysis_status FROM error_group").query(String.class).single()));
+
+        var row = jdbc.sql("SELECT sample_message, location, occurrence_count FROM error_group")
                 .query().singleRow();
         assertThat(row.get("sample_message")).isEqualTo("첫 메시지");
-        assertThat(row.get("analysis_status")).isEqualTo("PENDING");
         assertThat(row.get("location")).isEqualTo("com.example.demo.Sample.run:26");
         assertThat(((Number) row.get("occurrence_count")).longValue()).isEqualTo(2);
     }

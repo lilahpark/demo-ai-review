@@ -4,7 +4,10 @@ import com.example.demo.support.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import com.example.demo.support.AnalysisTestSupport;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
@@ -20,10 +23,13 @@ class BurstCollectTest {
     MockMvc mockMvc;
     @Autowired
     JdbcClient jdbc;
+    @Autowired
+    @Qualifier("analysisExecutor")
+    ThreadPoolTaskExecutor analysisExecutor;
 
     @BeforeEach
     void clean() {
-        jdbc.sql("DELETE FROM error_group").update();
+        AnalysisTestSupport.reset(jdbc, analysisExecutor);
     }
 
     @Test

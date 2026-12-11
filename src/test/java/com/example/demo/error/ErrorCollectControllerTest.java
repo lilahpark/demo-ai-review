@@ -5,7 +5,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import com.example.demo.support.AnalysisTestSupport;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -19,6 +22,9 @@ class ErrorCollectControllerTest {
     MockMvc mockMvc;
     @Autowired
     JdbcClient jdbc;
+    @Autowired
+    @Qualifier("analysisExecutor")
+    ThreadPoolTaskExecutor analysisExecutor;
 
     private static final String BODY = """
             {"exceptionClass":"java.lang.NullPointerException",
@@ -28,7 +34,7 @@ class ErrorCollectControllerTest {
 
     @BeforeEach
     void clean() {
-        jdbc.sql("DELETE FROM error_group").update();
+        AnalysisTestSupport.reset(jdbc, analysisExecutor);
     }
 
     @Test
