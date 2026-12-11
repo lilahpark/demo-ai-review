@@ -8,6 +8,11 @@
 - **Monitoring**: Prometheus, Grafana, Loki
 - **Automation**: n8n (Workflow Orchestration)
 - **Container**: Docker Compose
+- **DB**: MySQL 8.4 (호스트 포트 3307), Flyway
+
+### 로컬 실행
+`aimonitor/.env.example`을 `aimonitor/.env`로 복사해 비밀번호를 채운 뒤:
+`(cd aimonitor && docker compose up -d)` → `set -a; source aimonitor/.env; set +a; ./gradlew bootRun` (프로젝트 루트에서 실행)
 
 ## 3. Architecture
 ```mermaid

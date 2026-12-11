@@ -58,6 +58,7 @@ n8n/data/
 # 환경 변수 파일 차단
 .env
 .env.*
+!.env.example
 *.local
 
 # Spring Boot 시크릿 설정 파일 차단
