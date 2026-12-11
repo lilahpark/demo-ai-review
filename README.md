@@ -35,4 +35,15 @@ graph TD
 
 > 참고: Grafana 알림 규칙의 `noDataState`를 `NoData` → `OK`로 변경했습니다. 에러가 없을 때 NoData 상태가 알림으로 처리돼 n8n이 주기적으로 실행되고, 에러 발생 순간 리포트가 2번 발송되는 문제가 있었기 때문입니다.
 
+### 원인별 에러 수집 API (개발 중)
+에러를 원인(fingerprint)별로 묶어 MySQL `error_group` 테이블에 저장합니다. 원본 로그는 Loki에 그대로 보냅니다.
+
+`POST /api/errors` — 요청: `{ "exceptionClass": "...", "message": "...", "stackTrace": "..." }` (`exceptionClass` 필수)
+→ 응답: `{ "fingerprint": "...", "isNew": true|false, "occurrenceCount": 1 }`
+
+- fingerprint = SHA-256(예외 클래스 + 우리 앱 코드(`com.example`)의 첫 스택 위치). 메시지는 포함하지 않습니다.
+- 같은 원인이면 건수만 올리고, 새 원인(`isNew=true`)일 때만 이후 단계에서 LLM 분석을 요청할 예정입니다.
+- 한계: 스택 위치에 줄 번호가 들어가므로 코드 수정으로 줄이 바뀌면 같은 원인도 새 원인으로 잡힙니다.
+- 테스트는 Testcontainers(MySQL 8.4)를 쓰므로 Docker가 필요하고, 로깅은 콘솔만 사용합니다(테스트가 개발 Loki로 로그를 보내 실제 알림이 발동하는 것을 막기 위함).
+
 test 테스트 코드
