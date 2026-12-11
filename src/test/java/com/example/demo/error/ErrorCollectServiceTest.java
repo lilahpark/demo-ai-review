@@ -24,6 +24,8 @@ class ErrorCollectServiceTest {
     @Autowired
     ErrorCollectService service;
     @Autowired
+    ErrorGroupStore store;
+    @Autowired
     JdbcClient jdbc;
     @Autowired
     @Qualifier("analysisExecutor")
@@ -43,6 +45,11 @@ class ErrorCollectServiceTest {
 
     private long rows() {
         return jdbc.sql("SELECT COUNT(*) FROM error_group").query(Long.class).single();
+    }
+
+    @Test
+    void 기본_모드는_방식_B_UNIQUE_INSERT_구현() {
+        assertThat(store).isInstanceOf(UpsertErrorGroupStore.class);
     }
 
     @Test

@@ -84,4 +84,42 @@ public class ErrorGroupRepository {
                 .param("fingerprint", fingerprint)
                 .update() == 1;
     }
+
+    // ── 방식 A 전용 (동시성 비교 실험, 실험 후 삭제) ─────────────────────────
+
+    public boolean exists(String fingerprint) {
+        return jdbc.sql("SELECT COUNT(*) FROM error_group WHERE fingerprint = :fingerprint")
+                .param("fingerprint", fingerprint)
+                .query(Long.class)
+                .single() > 0;
+    }
+
+    /** 단순 INSERT. fingerprint 가 이미 있으면 DuplicateKeyException */
+    public void insert(String fingerprint, String exceptionClass, String location,
+                       String sampleMessage, String sampleStack) {
+        jdbc.sql("""
+                        INSERT INTO error_group
+                            (fingerprint, exception_class, location, sample_message, sample_stack,
+                             occurrence_count, first_seen_at, last_seen_at, analysis_status)
+                        VALUES
+                            (:fingerprint, :exceptionClass, :location, :sampleMessage, :sampleStack,
+                             1, NOW(3), NOW(3), 'PENDING')
+                        """)
+                .param("fingerprint", fingerprint)
+                .param("exceptionClass", exceptionClass)
+                .param("location", location)
+                .param("sampleMessage", sampleMessage)
+                .param("sampleStack", sampleStack)
+                .update();
+    }
+
+    public void incrementCount(String fingerprint) {
+        jdbc.sql("""
+                        UPDATE error_group
+                        SET occurrence_count = occurrence_count + 1, last_seen_at = NOW(3)
+                        WHERE fingerprint = :fingerprint
+                        """)
+                .param("fingerprint", fingerprint)
+                .update();
+    }
 }

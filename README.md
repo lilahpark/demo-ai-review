@@ -45,6 +45,7 @@ graph TD
 - 같은 원인이면 건수만 올리고, 새 원인(`isNew=true`)일 때만 LLM 분석을 요청합니다.
 - 새 원인이 저장 트랜잭션에 **커밋된 뒤에만** 비동기 분석이 시작되고(`@TransactionalEventListener(AFTER_COMMIT)`), 롤백되면 분석하지 않습니다. 결과는 `analysis_status`(PENDING/DONE/FAILED)와 `analysis_result`에 남습니다.
 - 분석기 선택: `ANALYZER_TYPE=fake`(기본, 실제 호출 없음) 또는 `claude`(환경 변수 `CLAUDE_API_KEY` 필요). LLM 호출 횟수는 `/actuator/prometheus`의 `llm_analysis_calls_total`로 확인합니다.
+- 동시성 비교 실험(임시): `COLLECT_MODE=b`(기본)는 UNIQUE INSERT 결과로 새 원인을 판정하고, `a`는 SELECT로 판정한 뒤 INSERT하며 UNIQUE 충돌은 잡아서 건수만 올립니다. 방식 A는 "확인 후 저장"을 순진하게 구현한 경우이며, 이 구현에서의 측정 결과만을 뜻합니다. 측정은 k6로 하고 결과는 아래에 기록할 예정이며, 기록 후 A는 삭제합니다.
 - 한계: 스택 위치에 줄 번호가 들어가므로 코드 수정으로 줄이 바뀌면 같은 원인도 새 원인으로 잡힙니다.
 - 테스트는 Testcontainers(MySQL 8.4)를 쓰므로 Docker가 필요하고, 로깅은 콘솔만 사용합니다(테스트가 개발 Loki로 로그를 보내 실제 알림이 발동하는 것을 막기 위함).
 
